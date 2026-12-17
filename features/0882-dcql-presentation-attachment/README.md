@@ -4,7 +4,7 @@
 - Status: [PROPOSED](/README.md#proposed)
 - Since: 2026-10-28
 - Status Note: Initial draft. See [Implementations](#implementations). The rules for W3C Verifiable Credentials are experimental and may change to follow what the [High Assurance Profile for W3C VCDM 2.0 Community Group](https://www.w3.org/community/vc-haip/) defines.
-- Supersedes: [RFC 0510: Presentation-Exchange Attachment](../0510-dif-pres-exch-attach/README.md)
+- Supersedes:
 - Start Date: 2026-10-28
 - Tags: [feature](/tags.md#feature), [protocol](/tags.md#protocol), [credentials](/tags.md#credentials)
 
@@ -25,7 +25,7 @@ For `mso_mdoc` this RFC defines a DIDComm specific `Handover` for the ISO 18013-
 - The present-proof v2 registry has request and presentation formats for Hyperledger Indy, DIF Presentation Exchange and AnonCreds only. There is no way to request or present an SD-JWT VC or an mdoc over DIDComm.
 - RFC 0881 issues `vc+sd-jwt` credentials over issue-credential v2. Its Drawbacks section says a separate attachment format is needed to present them with RFC 0454.
 - Agents that hold `dc+sd-jwt`, `jwt_vc_json` or `mso_mdoc` credentials issued with [OpenID for Verifiable Credential Issuance](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) have no standard DIDComm path to present them to verifiers they already have a connection with.
-- RFC 0809 issues VCDM 1.1 and 2.0 credentials secured with Data Integrity, and RFC 0593 issues credentials with Linked Data Proofs. The only present-proof v2 format that can request them is DIF Presentation Exchange ([RFC 0510](../0510-dif-pres-exch-attach/README.md)). This RFC supersedes it.
+- RFC 0809 issues VCDM 1.1 and 2.0 credentials secured with Data Integrity, and RFC 0593 issues credentials with Linked Data Proofs. The only present-proof v2 format that can request them is DIF Presentation Exchange ([RFC 0510](../0510-dif-pres-exch-attach/README.md)). With this RFC, an agent can present them without Presentation Exchange. RFC 0510 stays valid for agents that use it.
 - OpenID4VP 1.0 already defines a query language (DCQL), a response shape (`vp_token`) and the binding rules for `dc+sd-jwt`, `mso_mdoc`, `jwt_vc_json` and VCDM 1.1 `ldp_vc`. This RFC defines the identifier and binding rules for `vc+sd-jwt` and extends `ldp_vc` to VCDM 2.0. Reusing DCQL, `vp_token` and the OpenID4VP binding rules avoids a new Aries query language and lets one implementation serve both OpenID4VP and DIDComm.
 - DCQL names the credential format per query. One attachment format can therefore cover `dc+sd-jwt`, `vc+sd-jwt`, `ldp_vc`, `jwt_vc_json` and `mso_mdoc`, including requests that mix them.
 
