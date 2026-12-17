@@ -10,11 +10,12 @@
 
 ## Summary
 
-This RFC registers attachment formats for the [Present Proof Protocol 2.0 (RFC 0454)](../0454-present-proof-v2/README.md) that use the Digital Credentials Query Language (DCQL) from [OpenID for Verifiable Presentations 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html) (OpenID4VP). A verifier sends a DCQL query with a nonce and an audience. The prover answers with a `vp_token` object in the shape OpenID4VP 1.0 defines. The formats work over DIDComm v1 and DIDComm v2 and cover four credential formats:
+This RFC registers attachment formats for the [Present Proof Protocol 2.0 (RFC 0454)](../0454-present-proof-v2/README.md) that use the Digital Credentials Query Language (DCQL) from [OpenID for Verifiable Presentations 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html) (OpenID4VP). A verifier sends a DCQL query with a nonce and an audience. The prover answers with a `vp_token` object in the shape OpenID4VP 1.0 defines. The formats work over DIDComm v1 and DIDComm v2 and cover five credential formats:
 
 - IETF SD-JWT VC (`dc+sd-jwt`)
 - W3C Verifiable Credentials Data Model 2.0 secured with SD-JWT (`vc+sd-jwt`), the format issued by [RFC 0881](../0881-w3c-vc-sd-jwt-credential-attachment/README.md)
 - W3C Verifiable Credentials Data Model 1.1 or 2.0 secured with Data Integrity (`ldp_vc`), the format issued by [RFC 0809](../0809-w3c-data-integrity-credential-attachment/README.md). For VCDM 1.1 this includes the older Linked Data Proofs, the format issued by [RFC 0593](../0593-json-ld-cred-attach/README.md)
+- W3C Verifiable Credentials Data Model 1.1 signed as a JWT (`jwt_vc_json`)
 - ISO mdoc (`mso_mdoc`)
 
 For `mso_mdoc` this RFC defines a DIDComm specific `Handover` for the ISO 18013-5 `SessionTranscript`, the DIDComm counterpart of `OpenID4VPHandover`.
@@ -23,10 +24,10 @@ For `mso_mdoc` this RFC defines a DIDComm specific `Handover` for the ISO 18013-
 
 - The present-proof v2 registry has request and presentation formats for Hyperledger Indy, DIF Presentation Exchange and AnonCreds only. There is no way to request or present an SD-JWT VC or an mdoc over DIDComm.
 - RFC 0881 issues `vc+sd-jwt` credentials over issue-credential v2. Its Drawbacks section says a separate attachment format is needed to present them with RFC 0454.
-- Agents that hold `dc+sd-jwt` or `mso_mdoc` credentials issued with [OpenID for Verifiable Credential Issuance](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) have no DIDComm path to present them to verifiers they already have a connection with.
+- Agents that hold `dc+sd-jwt`, `jwt_vc_json` or `mso_mdoc` credentials issued with [OpenID for Verifiable Credential Issuance](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html) have no standard DIDComm path to present them to verifiers they already have a connection with.
 - RFC 0809 issues VCDM 1.1 and 2.0 credentials secured with Data Integrity, and RFC 0593 issues credentials with Linked Data Proofs. The only present-proof v2 format that can request them is DIF Presentation Exchange ([RFC 0510](../0510-dif-pres-exch-attach/README.md)). This RFC supersedes it.
-- OpenID4VP 1.0 already defines a query language (DCQL), a response shape (`vp_token`) and the binding rules for `dc+sd-jwt`, `mso_mdoc` and VCDM 1.1 `ldp_vc`. This RFC defines the identifier and binding rules for `vc+sd-jwt` and extends `ldp_vc` to VCDM 2.0. Reusing DCQL, `vp_token` and the OpenID4VP binding rules avoids a new Aries query language and lets one implementation serve both OpenID4VP and DIDComm.
-- DCQL names the credential format per query. One attachment format can therefore cover `dc+sd-jwt`, `vc+sd-jwt`, `ldp_vc` and `mso_mdoc`, including requests that mix them.
+- OpenID4VP 1.0 already defines a query language (DCQL), a response shape (`vp_token`) and the binding rules for `dc+sd-jwt`, `mso_mdoc`, `jwt_vc_json` and VCDM 1.1 `ldp_vc`. This RFC defines the identifier and binding rules for `vc+sd-jwt` and extends `ldp_vc` to VCDM 2.0. Reusing DCQL, `vp_token` and the OpenID4VP binding rules avoids a new Aries query language and lets one implementation serve both OpenID4VP and DIDComm.
+- DCQL names the credential format per query. One attachment format can therefore cover `dc+sd-jwt`, `vc+sd-jwt`, `ldp_vc`, `jwt_vc_json` and `mso_mdoc`, including requests that mix them.
 
 ## Tutorial
 
@@ -41,7 +42,7 @@ The roles are the `verifier` and the `prover` of [RFC 0454](../0454-present-proo
 3. The prover sends a `presentation` with one attachment in the `didcomm/dcql-presentation@v1.0` format. It holds a `vp_token` with one or more presentations. Presentations with holder binding are bound to the `nonce` and the `audience`.
 4. The verifier checks the presentations and answers with an `ack` (when `will_confirm` is `true`) or a `problem-report`.
 
-Holder binding ties a presentation to the key the credential is bound to: the `cnf` claim for `dc+sd-jwt` and `vc+sd-jwt`, a key of the `credentialSubject.id` DID for `ldp_vc`, and the device key in the MSO for `mso_mdoc`. It does not use the DIDComm connection keys or the prover's DID for the connection, which only show who sent the message (step 2 of [Verifier processing rules](#verifier-processing-rules)). A credential received over OpenID4VCI and bound to a `did:key`, a `did:jwk` or a plain JWK can therefore be presented over a `did:peer` connection that has nothing to do with that key. Whether holder binding is required comes from `require_cryptographic_holder_binding` in the request, never from the presentation.
+Holder binding ties a presentation to the key the credential is bound to: the `cnf` claim for `dc+sd-jwt` and `vc+sd-jwt`, a key of the `credentialSubject.id` DID for `ldp_vc` and `jwt_vc_json`, and the device key in the MSO for `mso_mdoc`. It does not use the DIDComm connection keys or the prover's DID for the connection, which only show who sent the message (step 2 of [Verifier processing rules](#verifier-processing-rules)). A credential received over OpenID4VCI and bound to a `did:key`, a `did:jwk` or a plain JWK can therefore be presented over a `did:peer` connection that has nothing to do with that key. Whether holder binding is required comes from `require_cryptographic_holder_binding` in the request, never from the presentation.
 
 A single query can ask for credentials in different formats. For example, this query accepts either an SD-JWT VC or an mDL:
 
@@ -133,7 +134,7 @@ These formats use only the parts of OpenID4VP 1.0 that this RFC references. Othe
 
 #### Audience
 
-The `audience` plays the role of the OpenID4VP Client Identifier. The prover copies it unchanged into every presentation that has holder binding: the `aud` of a KB-JWT, the `aud` of a `vp+sd-jwt`, the proof `domain` of an `ldp_vc` presentation and the first element of the [DIDComm Handover](#didcomm-handover) info. The verifier compares it as an exact string with the value it sent.
+The `audience` plays the role of the OpenID4VP Client Identifier. The prover copies it unchanged into every presentation that has holder binding: the `aud` of a KB-JWT, the `aud` of a `vp+sd-jwt`, the proof `domain` of an `ldp_vc` presentation, the `aud` of a `jwt_vc_json` presentation and the first element of the [DIDComm Handover](#didcomm-handover) info. The verifier compares it as an exact string with the value it sent.
 
 The `didcomm:` prefix keeps these presentations apart from presentations to the same DID in protocols that use the bare DID as the audience, such as OpenID4VP drafts before 1.0 with the `did` Client Identifier Scheme, or an OpenID4VP 1.0 pre-registered client whose Client Identifier is the DID ([OpenID4VP section 5.9.2, Fallback](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-5.9.2)). OpenID4VP 1.0 itself writes a DID Client Identifier with the `decentralized_identifier:` prefix ([OpenID4VP section 5.9.3, Defined Client Identifier Prefixes](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-5.9.3)). OpenID4VP uses `origin:` the same way for the Digital Credentials API ([OpenID4VP Appendix A.4, Response](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-A.4)). OpenID4VP lets a wallet treat a Client Identifier with an unknown prefix as a pre-registered client ([OpenID4VP section 5.9.2, Fallback](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-5.9.2)). A wallet that also implements OpenID4VP MUST therefore reject an OpenID4VP request whose Client Identifier starts with `didcomm:`, including as a pre-registered client.
 
@@ -160,7 +161,7 @@ Format identifier: `didcomm/dcql-presentation@v1.0`
 
 The attachment is a JSON object with:
 
-- `vp_token` - Required. An object as defined for the `vp_token` response parameter in [OpenID4VP section 8.1, Response Parameters](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-8.1). Each key is the `id` of a Credential Query in the request. Each value is a non-empty array of presentations that match that query. The array MUST hold exactly one presentation unless the query has `multiple` set to `true`. An optional query that the prover cannot match has no entry. For `dc+sd-jwt`, `vc+sd-jwt` and `mso_mdoc` every presentation is a string, and every SD-JWT in it, including one in a `data:` URL, uses the compact serialization of [RFC 9901 section 4](https://www.rfc-editor.org/rfc/rfc9901.html#section-4). For `ldp_vc` every presentation is a JSON object ([OpenID4VP Appendix B.1.3.2.5, Presentation Response](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1.3.2.5)).
+- `vp_token` - Required. An object as defined for the `vp_token` response parameter in [OpenID4VP section 8.1, Response Parameters](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-8.1). Each key is the `id` of a Credential Query in the request. Each value is a non-empty array of presentations that match that query. The array MUST hold exactly one presentation unless the query has `multiple` set to `true`. An optional query that the prover cannot match has no entry. For `dc+sd-jwt`, `vc+sd-jwt`, `jwt_vc_json` and `mso_mdoc` every presentation is a string, and every SD-JWT in it, including one in a `data:` URL, uses the compact serialization of [RFC 9901 section 4](https://www.rfc-editor.org/rfc/rfc9901.html#section-4). For `ldp_vc` every presentation is a JSON object ([OpenID4VP Appendix B.1.3.2.5, Presentation Response](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1.3.2.5)).
 
 ```json
 {
@@ -181,6 +182,7 @@ DCQL Credential Queries in these attachments can use the Credential Format Ident
 | `dc+sd-jwt` | IETF SD-JWT VC | `vct_values` | SD-JWT with a KB-JWT |
 | `vc+sd-jwt` | W3C VCDM 2.0 secured with SD-JWT | `type_values` | `vp+sd-jwt` signed by the holder |
 | `ldp_vc` | W3C VCDM 1.1 or 2.0 secured with Data Integrity, or VCDM 1.1 with a Linked Data Proof | `type_values` | `VerifiablePresentation` with a Data Integrity proof by the holder, or a Linked Data Proof for VCDM 1.1 |
+| `jwt_vc_json` | W3C VCDM 1.1 signed as a JWT | `type_values` | `VerifiablePresentation` signed as a JWT by the holder |
 | `mso_mdoc` | ISO mdoc | `doctype_value` | `DeviceResponse` with a `deviceSignature` over `DeviceAuthenticationBytes`, whose `SessionTranscript` uses the DIDComm Handover |
 
 The `meta` object is REQUIRED in every Credential Query ([OpenID4VP section 6.1, Credential Query](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6.1)). Claims path pointers follow [OpenID4VP section 7, Claims Path Pointer](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-7).
@@ -247,9 +249,30 @@ When holder binding is required (`require_cryptographic_holder_binding` is absen
 
 When `require_cryptographic_holder_binding` is `false`, the presentation is the credential itself, with no `VerifiablePresentation`, following the rule in OpenID4VP Appendix B.1.
 
-> **WARNING**: `vc+sd-jwt` and `ldp_vc` bind the holder in different ways. The binding rules of one format do not apply to the other.
+> **WARNING**: `vc+sd-jwt` binds the holder in a different way than `ldp_vc` and `jwt_vc_json`. Its binding rules do not apply to them, and theirs do not apply to it.
 
 AnonCreds credentials in the [W3C representation](https://anoncreds.github.io/anoncreds-spec/#w3c-verifiable-credentials-representation) are out of scope. DCQL has no predicates, so they are presented as AnonCreds with [RFC 0771](../0771-anoncreds-attachments/README.md).
+
+#### `jwt_vc_json`
+
+The credential is a VCDM 1.1 credential signed as a JWT as in [VCDM 1.1 section 6.3.1, JSON Web Token](https://www.w3.org/TR/vc-data-model-1.1/#json-web-token). The identifier, `meta`, claims and presentation rules are those of [OpenID4VP Appendix B.1, W3C Verifiable Credentials](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1) and [Appendix B.1.3.1, VC signed as a JWT, not using JSON-LD](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1.3.1), with the `audience` of the request in place of the Client Identifier. VCDM 2.0 credentials secured with JOSE (`vc+jwt`) are out of scope.
+
+- `meta.type_values` is REQUIRED and holds fully expanded types, matched as in [OpenID4VP Appendix B.1.1](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1.1). A type that no `@context` of the credential defines is compared as it appears in the credential, with no JSON-LD processing.
+- Claims path pointers start at the root of the credential decoded as in VCDM 1.1 section 6.3.1 ([JWT Decoding](https://www.w3.org/TR/vc-data-model-1.1/#jwt-decoding)), not at the root of the JWT payload. For example `["credentialSubject", "degree", "name"]` without a leading `vc`, or `["issuer"]` for the `iss` claim. When `vc.issuer` is an object, `iss` sets its `id` instead of replacing the object, so the path is `["issuer", "id"]`.
+- When the `vc` or `vp` claim also has a value that a JWT claim stands for, such as `credentialSubject.id` for `sub`, or `issuer` (`issuer.id` when `issuer` is an object) for `iss`, both MUST be the same. Dates are compared in whole seconds.
+- The header `alg` of the credential and of the presentation is a digital signature algorithm, never `none`.
+- `iss` is the issuer. When it is a DID, the credential MUST be signed with a verification method of that DID that is in the `assertionMethod` relationship of the resolved DID document. The header `kid`, when present, is the DID URL of that verification method, either relative, such as `#key-1`, and resolved against `iss`, or absolute with the same DID as `iss`. For any other issuer, the verifier gets the key with a key discovery method its policy permits for that issuer.
+
+The holder DID is the `credentialSubject.id` of the decoded credential, with the same rules as for `ldp_vc`. A credential without a holder DID can only be presented when `require_cryptographic_holder_binding` is `false`.
+
+When holder binding is required (`require_cryptographic_holder_binding` is absent or `true`), the presentation is a VCDM 1.1 `VerifiablePresentation` signed as a compact JWT:
+
+- `vp` holds the presentation. Its `verifiableCredential` holds exactly one credential, as a compact JWT.
+- `iss` MUST be the holder DID.
+- `nonce` is the `nonce` of the request and `aud` is the `audience` of the request, as a single string, not an array ([OpenID4VP Appendix B.1.3.1.5, Presentation Response](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1.3.1.5)). `iat` is RECOMMENDED.
+- The header `kid` MUST be an absolute DID URL of the holder DID, and the verification method it dereferences to MUST be in the `authentication` relationship of the resolved DID document ([DID Core section 5.3.1, Authentication](https://www.w3.org/TR/did-1.0/#authentication)).
+
+When `require_cryptographic_holder_binding` is `false`, the presentation is the credential JWT itself, following the rule in OpenID4VP Appendix B.1.
 
 #### `mso_mdoc`
 
@@ -352,7 +375,7 @@ CBOR diagnostic:
 
 ### Credential status
 
-If a credential carries status information, the verifier MUST check it as its credential format defines: the `status` claim of a `dc+sd-jwt` ([SD-JWT VC draft -22 section 2.4](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-22#section-2.4), [Token Status List draft -21 section 8.3, Validation Rules](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-8.3)), the `credentialStatus` of a `vc+sd-jwt` ([VC-JOSE-COSE section 5.4, Validation](https://www.w3.org/TR/vc-jose-cose/#validation-algorithm)), the `credentialStatus` of an `ldp_vc` ([VCDM 1.1 section 4.9, Status](https://www.w3.org/TR/vc-data-model-1.1/#status), [VCDM 2.0 section 4.10, Status](https://www.w3.org/TR/vc-data-model-2.0/#status)), such as a `BitstringStatusListEntry` in a VCDM 2.0 credential ([Bitstring Status List section 3.2, Validate Algorithm](https://www.w3.org/TR/vc-bitstring-status-list/#validate-algorithm)), and the status in the MSO of an `mso_mdoc` when it has one. The verifier MUST discard a presentation whose credential is revoked (for a Token Status List, the status `0x01` INVALID, and for a Bitstring Status List, a set bit in an entry with `statusPurpose` `revocation`). Other status values, such as `0x02` SUSPENDED or the `suspension` purpose, are left to verifier policy. If the verifier cannot determine the status, also when it does not support the status mechanism, it MUST discard the presentation. This is stricter than SD-JWT VC, which says status SHOULD be checked, and than VC-JOSE-COSE, which ignores a `credentialStatus` type the verifier does not understand.
+If a credential carries status information, the verifier MUST check it as its credential format defines: the `status` claim of a `dc+sd-jwt` ([SD-JWT VC draft -22 section 2.4](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-22#section-2.4), [Token Status List draft -21 section 8.3, Validation Rules](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-8.3)), the `credentialStatus` of a `vc+sd-jwt` ([VC-JOSE-COSE section 5.4, Validation](https://www.w3.org/TR/vc-jose-cose/#validation-algorithm)), the `credentialStatus` of an `ldp_vc` or a `jwt_vc_json` ([VCDM 1.1 section 4.9, Status](https://www.w3.org/TR/vc-data-model-1.1/#status), [VCDM 2.0 section 4.10, Status](https://www.w3.org/TR/vc-data-model-2.0/#status)), such as a `BitstringStatusListEntry` in a VCDM 2.0 credential ([Bitstring Status List section 3.2, Validate Algorithm](https://www.w3.org/TR/vc-bitstring-status-list/#validate-algorithm)), and the status in the MSO of an `mso_mdoc` when it has one. The verifier MUST discard a presentation whose credential is revoked (for a Token Status List, the status `0x01` INVALID, and for a Bitstring Status List, a set bit in an entry with `statusPurpose` `revocation`). Other status values, such as `0x02` SUSPENDED or the `suspension` purpose, are left to verifier policy. If the verifier cannot determine the status, also when it does not support the status mechanism, it MUST discard the presentation. This is stricter than SD-JWT VC, which says status SHOULD be checked, and than VC-JOSE-COSE, which ignores a `credentialStatus` type the verifier does not understand.
 
 The verifier fetches a status list only after it has decided to trust the issuer (see [Verifier processing rules](#verifier-processing-rules)), only from an `https` URI, and accepts it only when it is signed by a key the verifier trusts for that issuer. Token Status List leaves key resolution and trust to the verifier ([section 11.3](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-11.3)).
 
@@ -381,7 +404,7 @@ On a `presentation` with a `didcomm/dcql-presentation@v1.0` attachment, the veri
 3. Checks the `vp_token` shape against [OpenID4VP section 8.1](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-8.1). Every key is the `id` of a Credential Query in the request, and every array holds exactly one presentation unless that query has `multiple` set to `true`.
 4. Selects the verification rules for each presentation from the `format` of the Credential Query whose `id` is its `vp_token` key, never from the presentation itself, and discards a presentation that is not of that format.
 5. Decides with its own policy whether it trusts each issuer for the type of its credential. For that decision it MAY resolve the issuer DID and, for `dc+sd-jwt`, MAY retrieve the Type Metadata named by `vct` and the types it `extends` ([SD-JWT VC draft -22 section 5.3, Retrieving Type Metadata](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-22#section-5.3)). It SHOULD retrieve Type Metadata only after it has verified the Issuer-signed JWT, which it can do for this ahead of step 6, so that the `vct` it follows is the one the issuer signed ([section 2.4](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-22#section-2.4) of the same draft). These retrievals follow [section 3, Retrieving Documents and Resources via HTTP](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-22#section-3) and [section 7.1, Server-Side Request Forgery](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-22#section-7.1) of the same draft. The verifier retrieves nothing else a credential names, such as issuer metadata or a status list, before it trusts the issuer. A presentation from an issuer it does not trust is discarded. `trusted_authorities` in the query is only a hint to the prover ([OpenID4VP section 6.1](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6.1)). The `trusted_authorities` types of OpenID4VP 1.0 do not identify DID issuers, so a verifier that wants credentials from given DID issuers can match the issuer DID in `iss`, `issuer` or `issuer.id` with `values` in a Claims Query instead ([OpenID4VP section 6.1.1, Trusted Authorities Query](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6.1.1)).
-6. Verifies each remaining presentation as described in [Verifying each format](#verifying-each-format). A presentation that fails a check is discarded ([OpenID4VP section 8.6, VP Token Validation](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-8.6)). If any presentation that this step verifies carries a wrong `nonce` or `audience`, the whole response is rejected. This is the `nonce` rule of [OpenID4VP section 14.1.2, Verifiable Presentations](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-14.1.2), limited to the presentations this step verifies and applied to the `audience` as well. A presentation that needs holder binding, or a `dc+sd-jwt` presentation that has a KB-JWT, carries a wrong value when its KB-JWT or `vp+sd-jwt` does not have a plain `nonce` and `aud` claim equal to the request. For `ldp_vc` the values are the `challenge` and `domain` of the presentation proof, which MUST equal the request `nonce` and `audience`. For `mso_mdoc` the values are only in the `SessionTranscript`, so a `deviceSignature` that does not verify counts as a wrong value.
+6. Verifies each remaining presentation as described in [Verifying each format](#verifying-each-format). A presentation that fails a check is discarded ([OpenID4VP section 8.6, VP Token Validation](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-8.6)). If any presentation that this step verifies carries a wrong `nonce` or `audience`, the whole response is rejected. This is the `nonce` rule of [OpenID4VP section 14.1.2, Verifiable Presentations](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-14.1.2), limited to the presentations this step verifies and applied to the `audience` as well. A presentation that needs holder binding, or a `dc+sd-jwt` presentation that has a KB-JWT, carries a wrong value when its KB-JWT, `vp+sd-jwt` or `jwt_vc_json` presentation does not have a plain `nonce` and `aud` claim equal to the request. For `ldp_vc` the values are the `challenge` and `domain` of the presentation proof, which MUST equal the request `nonce` and `audience`. For `mso_mdoc` the values are only in the `SessionTranscript`, so a `deviceSignature` that does not verify counts as a wrong value.
 7. Checks, with the verified data only, that the remaining presentations satisfy the query: the format and `meta` of each Credential Query, the requested claims and their `values`, `claim_sets` and `credential_sets` ([OpenID4VP section 6.4](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6.4)). It MUST NOT rely on the prover having applied the query ([OpenID4VP section 14.9, Security Checks on the Returned Credentials and Presentations](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-14.9)).
 
 If steps 1 to 3 pass, no presentation that step 6 verifies carries a wrong `nonce` or `audience`, and the presentations left after steps 4 to 6 satisfy the query in step 7, the verifier moves to `done` and sends an `ack` when `will_confirm` was `true`. Otherwise it sends a `problem-report` ([RFC 0035](../0035-report-problem/README.md)) and the protocol is `abandoned`, as in [RFC 0454](../0454-present-proof-v2/README.md#problem-report).
@@ -416,6 +439,16 @@ If steps 1 to 3 pass, no presentation that step 6 verifies carries a wrong `nonc
 - When the issuer's proof uses a JCS cryptosuite, such as `eddsa-jcs-2022` or `ecdsa-jcs-2019`, and has its own `@context`, reject a credential whose `@context` does not have the same values in the same order. Such a cryptosuite also verifies a credential with values that were added after signing ([Data Integrity EdDSA Cryptosuites section 3.3.2, Verify Proof (eddsa-jcs-2022)](https://www.w3.org/TR/vc-di-eddsa/#verify-proof-eddsa-jcs-2022)), and these can change the expanded types.
 - Check the fully expanded credential types against `meta.type_values` as in OpenID4VP Appendix B.1.1.
 - Reject a VCDM 1.1 credential if the current time is before its `issuanceDate` or after its `expirationDate` ([VCDM 1.1 section 4.6, Issuance Date](https://www.w3.org/TR/vc-data-model-1.1/#issuance-date), [section 4.8, Expiration](https://www.w3.org/TR/vc-data-model-1.1/#expiration)). Reject a VCDM 2.0 credential if it is before its `validFrom` or after its `validUntil` ([VCDM 2.0 section 4.9, Validity Period](https://www.w3.org/TR/vc-data-model-2.0/#validity-period)).
+- Check `credentialStatus` as in [Credential status](#credential-status).
+
+`jwt_vc_json`:
+
+- Whether holder binding is required comes from `require_cryptographic_holder_binding` in the request, never from whether the JWT has a `vp` claim.
+- When it is absent or `true`, the presentation MUST be a JWT with a `vp` claim and a bare credential MUST be rejected. Check the presentation rules in [Credential formats](#credential-formats), including the holder DID. Verify the signature with the verification method in the header `kid`, which MUST be in the `authentication` relationship of the holder DID's resolved DID document. Check that `nonce` equals the request `nonce`, `aud` is a string equal to the request `audience` and `iat`, when present, is within the window the verifier accepts. Reject the presentation if it has an `nbf` in the future or an `exp` in the past. Then verify the one credential in `verifiableCredential` as below.
+- When it is `false`, the presentation is the credential JWT. Verify it as below. A JWT with a `vp` claim MUST be rejected ([OpenID4VP Appendix B.1](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1)).
+- Verify the signature of the credential with the issuer key as in [Credential formats](#credential-formats).
+- Check the fully expanded credential types against `meta.type_values` as in OpenID4VP Appendix B.1.1. The `ldp_vc` rule for retrieving a context applies here too.
+- Reject the credential if the current time is before its `issuanceDate` (`nbf`) or after its `expirationDate` (`exp`).
 - Check `credentialStatus` as in [Credential status](#credential-status).
 
 `mso_mdoc`:
@@ -893,6 +926,136 @@ A complete `presentation` message:
 }
 ```
 
+#### `jwt_vc_json` example
+
+The credential is a VCDM 1.1 credential signed as a JWT. The query uses the expanded types, as for `ldp_vc`.
+
+A complete `request-presentation` message:
+
+```json
+{
+  "@id": "cfddcead-0337-4351-96fb-5ca6a34b3840",
+  "@type": "https://didcomm.org/present-proof/2.0/request-presentation",
+  "comment": "Please share your degree",
+  "formats": [
+    {
+      "attach_id": "997d78d8-167e-4056-b9ee-91bca557b0c5",
+      "format": "didcomm/dcql-request@v1.0"
+    }
+  ],
+  "request_presentations~attach": [
+    {
+      "@id": "997d78d8-167e-4056-b9ee-91bca557b0c5",
+      "mime-type": "application/json",
+      "data": {
+        "json": {
+          "dcql_query": {
+            "credentials": [
+              {
+                "id": "degree",
+                "format": "jwt_vc_json",
+                "meta": {
+                  "type_values": [
+                    [
+                      "https://www.w3.org/2018/credentials#VerifiableCredential",
+                      "https://example.org/examples#UniversityDegreeCredential"
+                    ]
+                  ]
+                },
+                "claims": [{ "path": ["credentialSubject", "degree", "name"] }]
+              }
+            ]
+          },
+          "nonce": "4xqauszJFfZEfofPkU8wMmt4Xl1FOjvmywJ-WHkbwnk",
+          "audience": "didcomm:did:example:verifier"
+        }
+      }
+    }
+  ]
+}
+```
+
+A complete `presentation` message:
+
+```json
+{
+  "@id": "fac617a8-31ba-4b12-9b81-852400b408c2",
+  "@type": "https://didcomm.org/present-proof/2.0/presentation",
+  "~thread": { "thid": "cfddcead-0337-4351-96fb-5ca6a34b3840" },
+  "formats": [
+    {
+      "attach_id": "b90e9a7d-1bcd-4be2-9cf7-bde51b554fb4",
+      "format": "didcomm/dcql-presentation@v1.0"
+    }
+  ],
+  "presentations~attach": [
+    {
+      "@id": "b90e9a7d-1bcd-4be2-9cf7-bde51b554fb4",
+      "mime-type": "application/json",
+      "data": {
+        "json": {
+          "vp_token": {
+            "degree": [
+              "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6ImRpZDpleGFtcGxlOmhvbGRlciNrZXktMSJ9...(clipped)"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+The header and payload of the presentation:
+
+```json
+{
+  "alg": "EdDSA",
+  "typ": "JWT",
+  "kid": "did:example:holder#key-1"
+}
+```
+
+```json
+{
+  "iss": "did:example:holder",
+  "aud": "didcomm:did:example:verifier",
+  "nonce": "4xqauszJFfZEfofPkU8wMmt4Xl1FOjvmywJ-WHkbwnk",
+  "iat": 1793179800,
+  "vp": {
+    "@context": ["https://www.w3.org/2018/credentials/v1"],
+    "type": ["VerifiablePresentation"],
+    "verifiableCredential": [
+      "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImRpZDpleGFtcGxlOnVuaXZlcnNpdHkja2V5LTEifQ...(clipped)"
+    ]
+  }
+}
+```
+
+The payload of the credential:
+
+```json
+{
+  "iss": "did:example:university",
+  "sub": "did:example:holder",
+  "jti": "urn:uuid:5012a366-1bd1-470e-b6a2-1ae6fab22b24",
+  "nbf": 1767225600,
+  "vc": {
+    "@context": [
+      "https://www.w3.org/2018/credentials/v1",
+      "https://www.w3.org/2018/credentials/examples/v1"
+    ],
+    "type": ["VerifiableCredential", "UniversityDegreeCredential"],
+    "credentialSubject": {
+      "degree": {
+        "type": "BachelorDegree",
+        "name": "Bachelor of Science and Arts"
+      }
+    }
+  }
+}
+```
+
 #### `mso_mdoc` example
 
 A complete `request-presentation` message:
@@ -1032,16 +1195,16 @@ The media types `application/vc+sd-jwt` and `application/vp+sd-jwt` are register
 ### Privacy considerations
 
 - The prover discloses only the selectively disclosable claims the query selected ([OpenID4VP section 6.4](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6.4)) and presents only with the user's consent or under the prover's policy.
-- An `ldp_vc` credential whose proof has no selective disclosure, such as `eddsa-rdfc-2022` or `Ed25519Signature2018`, can only be presented whole. The `claims` of the query then pick which credential is presented but do not reduce what it discloses ([VC Data Integrity section 6.2, Selective Disclosure](https://www.w3.org/TR/vc-data-integrity/#selective-disclosure)).
+- A `jwt_vc_json` credential, and an `ldp_vc` credential whose proof has no selective disclosure, such as `eddsa-rdfc-2022` or `Ed25519Signature2018`, can only be presented whole. The `claims` of the query then pick which credential is presented but do not reduce what it discloses ([VC Data Integrity section 6.2, Selective Disclosure](https://www.w3.org/TR/vc-data-integrity/#selective-disclosure)).
 - Fetching a status list tells the status list host that some verifier is checking a credential from that list. A verifier SHOULD NOT keep `uri` and `idx` to poll the status later without the holder knowing ([Token Status List draft -21 section 12.3, Observability of Relying Parties](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-12.3)).
 
 ## Drawbacks
 
-- Verifiers and provers need SD-JWT, SD-JWT VC, Token Status List and mdoc support for the formats other than `ldp_vc`. That is a large stack compared to the existing JSON-LD and AnonCreds formats.
+- Verifiers and provers need SD-JWT, SD-JWT VC, Token Status List and mdoc support for the formats other than `ldp_vc` and `jwt_vc_json`. That is a large stack compared to the existing JSON-LD and AnonCreds formats.
 - The DIDComm Handover is new. mdoc libraries often only decode the handover types they know. For example `@owf/mdoc` rejects `SessionTranscript` bytes with an unknown handover, both when signing and when verifying. Until libraries support it, provers and verifiers have to build the `SessionTranscript` structure themselves.
 - `vc+sd-jwt` had a different meaning in OpenID4VP drafts up to -22, where it named IETF SD-JWT VC. Wallets and DCQL libraries that still support those drafts read it that way, and an agent that supports them next to this RFC sees both meanings. Implementations that still use the old meaning will not interoperate.
-- For `vc+sd-jwt`, `type_values` holds the `type` values as they appear in the credential, not the expanded IRIs that OpenID4VP Appendix B.1.1 uses for its W3C formats. An agent that uses one DCQL engine for OpenID4VP and for this RFC passes the credential `type` values unchanged for `vc+sd-jwt` and expanded types for `ldp_vc` and the OpenID4VP formats. A verifier that sends expanded IRIs for `vc+sd-jwt` gets no match.
-- `ldp_vc` needs JSON-LD processing: context documents to expand types and validate contexts, and RDF canonicalization for cryptosuites such as `eddsa-rdfc-2022`. Verifiers and provers have to know the contexts they accept in advance.
+- For `vc+sd-jwt`, `type_values` holds the `type` values as they appear in the credential, not the expanded IRIs that OpenID4VP Appendix B.1.1 uses for its W3C formats. An agent that uses one DCQL engine for OpenID4VP and for this RFC passes the credential `type` values unchanged for `vc+sd-jwt` and expanded types for `ldp_vc` and `jwt_vc_json`. A verifier that sends expanded IRIs for `vc+sd-jwt` gets no match.
+- `ldp_vc` needs JSON-LD processing: context documents to expand types and validate contexts, and RDF canonicalization for cryptosuites such as `eddsa-rdfc-2022`. `jwt_vc_json` needs the context documents to expand types too. Verifiers and provers have to know the contexts they accept in advance.
 - For VCDM 2.0, `ldp_vc` goes beyond OpenID4VP Appendix B.1, which covers VCDM 1.1 only. An OpenID4VP implementation that follows Appendix B.1 alone may not accept VCDM 2.0 credentials under `ldp_vc`.
 - DCQL matches claims by exact value. The other JSON Schema filters of RFC 0510, such as `minimum` or `pattern`, have no counterpart, so the verifier requests the claim and checks it itself. Its `proof_type` has none either, so a verifier cannot say which proof types, cryptosuites or JWT algorithms it supports.
 - The prover's `audience` check needs data from the DIDComm layer (the sender DID, the keys it will encrypt to or the invitation DID of the connection) inside the attachment format handler. Deriving the `audience` instead of sending it would need the same data.
@@ -1077,7 +1240,7 @@ The media types `application/vc+sd-jwt` and `application/vp+sd-jwt` are register
 ## Unresolved questions
 
 - OpenID4VP or OpenID4VCI may later define an identifier for VCDM 2.0 credentials ([OpenID4VCI issue 194](https://github.com/openid/OpenID4VCI/issues/194)) and guidance on identifier collisions ([OpenID4VP issue 777](https://github.com/openid/OpenID4VP/issues/777)). If they do, this RFC should follow.
-- Which status mechanisms should a verifier support for `vc+sd-jwt` and `ldp_vc`?
+- Which status mechanisms should a verifier support for `vc+sd-jwt`, `ldp_vc` and `jwt_vc_json`?
 - RFC 0881 allows `cnf` as `jwk` or `kid`. This RFC supports both. Should a verifier be able to require one of them?
 - Should `transaction_data` be supported in a later version?
 - When SD-JWT VC and Token Status List are published as RFCs, this RFC should reference those.
